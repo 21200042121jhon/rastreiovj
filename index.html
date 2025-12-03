@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚚 Sistema de Entregas de Autopeças</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF e autotable -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #0d47a1;
+            --secondary-color: #1565c0;
+            --light-color: #e3f2fd;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --danger-color: #f44336;
+            --text-color: #1a237e;
+            --border-radius: 8px;
+            --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f6f8fa;
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 16px 0;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 1.8em;
+            margin: 0;
+        }
+        
+        main {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+        
+        section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--box-shadow);
+        }
+        
+        h2 {
+            color: var(--primary-color);
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--light-color);
+        }
+        
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .dashboard-card {
+            background: var(--light-color);
+            border-radius: var(--border-radius);
+            text-align: center;
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+        }
+        
+        .dashboard-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 1em;
+            color: var(--secondary-color);
+        }
+        
+        .dashboard-card div {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        
+        .dashboard-graficos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .grafico-box {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 15px;
+        }
+        
+        .grafico-box h4 {
+            margin: 0 0 15px 0;
+            font-size: 1em;
+            color: var(--primary-color);
+        }
+        
+        canvas {
+            max-width: 100%;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input, select {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 15px;
+        }
+        
+        input:focus, select:focus {
+            border-color: var(--secondary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.2);
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border-radius: 4px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--primary-color);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #388e3c;
+        }
+        
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #f57c00;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+        }
+        
+        #busca {
+            margin-bottom: 15px;
+            width: 100%;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            min-width: 800px;
+        }
+        
+        th, td {
+            padding: 12px;
+            border: 1px solid #eee;
+            text-align: center;
+        }
+        
+        th {
+            background: var(--primary-color);
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+        
+        .actions button {
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .actions .btn-edit {
+            background: var(--warning-color);
+            color: white;
+        }
+        
+        .actions .btn-edit:hover {
+            background: #f57c00;
+        }
+        
+        .actions .btn-route {
+            background: #4285f4;
+            color: white;
+        }
+        
+        .actions .btn-route:hover {
+            background: #3367d6;
+        }
+        
+        .actions .btn-delete {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .actions .btn-delete:hover {
+            background: #d32f2f;
+        }
+        
+        .report-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        #saidaRelatorio {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-top: 15px;
+            border: 1px solid #eee;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+        
+        #notificacao {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--primary-color);
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            display: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        footer {
+            text-align: center;
+            margin: 30px 0 0;
+            padding: 15px;
+            background: var(--light-color);
+            border-radius: var(--border-radius);
+        }
+        
+        .status-pendente {
+            background-color: #ffebee;
+            color: var(--danger-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .status-em-rota {
+            background-color: #fff8e1;
+            color: var(--warning-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .status-entregue {
+            background-color: #e8f5e9;
+            color: var(--success-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .modal-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close-modal:hover {
+            color: var(--danger-color);
+        }
+        
+        .modal-body {
+            margin-bottom: 15px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        /* Seção de Produtividade */
+        .produtividade-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+        }
+        
+        .produtividade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .filtros-produtividade {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .filtro-produtividade {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filtro-produtividade label {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .indicadores-produtividade {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .indicador-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .indicador-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .indicador-valor {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .indicador-descricao {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .controle-horario {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+        }
+        
+        .form-horario {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+        
+        .horarios-list {
+            margin-top: 20px;
+        }
+        
+        .horario-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .horario-item:last-child {
+            border-bottom: none;
+        }
+        
+        .horario-info {
+            flex: 1;
+        }
+        
+        .horario-nome {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .horario-detalhes {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .horario-duracao {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .ranking-motoboys {
+            margin-top: 20px;
+        }
+        
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .ranking-item:last-child {
+            border-bottom: none;
+        }
+        
+        .ranking-posicao {
+            font-weight: bold;
+            width: 30px;
+            text-align: center;
+        }
+        
+        .ranking-nome {
+            flex: 1;
+            margin-left: 10px;
+        }
+        
+        .ranking-metricas {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .ranking-metrica {
+            text-align: center;
+            min-width: 80px;
+        }
+        
+        .ranking-metrica-valor {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .ranking-metrica-label {
+            font-size: 0.8em;
+            color: #666;
+        }
+        
+        .status-ativo {
+            background-color: #e8f5e9;
+            color: var(--success-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .status-inativo {
+            background-color: #ffebee;
+            color: var(--danger-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        /* Estilos para a seção de produtividade de vendedores */
+        .ranking-vendedores table {
+            min-width: 1000px;
+        }
+        
+        .ranking-vendedores th {
+            background: #2e7d32; /* Verde para diferenciar dos motoboys */
+        }
+        
+        .meta-atingida {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .meta-parcial {
+            background-color: #fff8e1;
+            color: #f57c00;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .meta-nao-atingida {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .analise-individual {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+        }
+        
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .dashboard-graficos {
+                grid-template-columns: 1fr;
+            }
+            
+            .produtividade-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .filtros-produtividade {
+                width: 100%;
+            }
+            
+            .form-horario {
+                grid-template-columns: 1fr;
+            }
+            
+            .ranking-metricas {
+                flex-wrap: wrap;
+            }
+            
+            .horario-detalhes {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-actions, .report-actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .ranking-metricas {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .ranking-metrica {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🚚 Sistema de Entregas de Autopeças</h1>
+    </header>
+    
+    <main>
+        <!-- DASHBOARD -->
+        <section id="dashboard">
+            <h2>Dashboard</h2>
+            <div class="dashboard-cards">
+                <div class="dashboard-card">
+                    <h4>Total de Entregas</h4>
+                    <div id="totalEntregas">0</div>
+                </div>
+                <div class="dashboard-card">
+                    <h4>Faturamento (R$)</h4>
+                    <div id="faturamento">0,00</div>
+                </div>
+                <div class="dashboard-card">
+                    <h4>Avaliação Média</h4>
+                    <div id="avaliacaoMedia"><span style="color:#ffb300;">⭐️</span> 0.0</div>
+                </div>
+                <div class="dashboard-card">
+                    <h4>Entregas Hoje</h4>
+                    <div id="entregasHoje">0</div>
+                </div>
+            </div>
+            <div class="dashboard-graficos">
+                <div class="grafico-box">
+                    <h4>Status das Entregas</h4>
+                    <canvas id="graficoStatus" height="200"></canvas>
+                </div>
+                <div class="grafico-box">
+                    <h4>Vendas por Vendedor</h4>
+                    <canvas id="graficoVendedores" height="200"></canvas>
+                </div>
+                <div class="grafico-box">
+                    <h4>Vendas por Dia</h4>
+                    <canvas id="graficoDias" height="200"></canvas>
+                </div>
+                <div class="grafico-box">
+                    <h4>Movimento dos Motoboys</h4>
+                    <canvas id="graficoMotoboys" height="200"></canvas>
+                </div>
+            </div>
+        </section>
+        
+        <!-- CONTROLE DE PRODUTIVIDADE DOS MOTOBOYS -->
+        <section id="produtividade">
+            <h2>📊 Controle de Produtividade dos Motoboys</h2>
+            
+            <div class="produtividade-section">
+                <div class="produtividade-header">
+                    <h3>Métricas de Desempenho</h3>
+                    <div class="filtros-produtividade">
+                        <div class="filtro-produtividade">
+                            <label for="filtroPeriodo">Período:</label>
+                            <select id="filtroPeriodo" onchange="atualizarProdutividade()">
+                                <option value="hoje">Hoje</option>
+                                <option value="semana" selected>Esta Semana</option>
+                                <option value="mes">Este Mês</option>
+                                <option value="todos">Todos</option>
+                            </select>
+                        </div>
+                        <div class="filtro-produtividade">
+                            <label for="filtroOrdenacao">Ordenar por:</label>
+                            <select id="filtroOrdenacao" onchange="atualizarProdutividade()">
+                                <option value="entregas">Nº de Entregas</option>
+                                <option value="faturamento">Faturamento</option>
+                                <option value="avaliacao">Avaliação</option>
+                                <option value="produtividade">Produtividade</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="indicadores-produtividade">
+                    <div class="indicador-card">
+                        <h4>Motoboy Mais Produtivo</h4>
+                        <div class="indicador-valor" id="topMotoboy">-</div>
+                        <div class="indicador-descricao" id="topMotoboyDetalhes">- entregas</div>
+                    </div>
+                    <div class="indicador-card">
+                        <h4>Média de Entregas/Dia</h4>
+                        <div class="indicador-valor" id="mediaEntregas">0</div>
+                        <div class="indicador-descricao">por motoboy</div>
+                    </div>
+                    <div class="indicador-card">
+                        <h4>Taxa de Entrega</h4>
+                        <div class="indicador-valor" id="taxaEntrega">0%</div>
+                        <div class="indicador-descricao">entregues/totais</div>
+                    </div>
+                    <div class="indicador-card">
+                        <h4>Entregas Pendentes</h4>
+                        <div class="indicador-valor" id="entregasPendentes">0</div>
+                        <div class="indicador-descricao">para hoje</div>
+                    </div>
+                </div>
+                
+                <!-- CONTROLE DE HORÁRIO DOS MOTOBOYS -->
+                <div class="controle-horario">
+                    <h3>⏰ Controle de Horário dos Motoboys</h3>
+                    <form id="formHorario" class="form-horario">
+                        <div class="form-group">
+                            <label for="motoboyHorario">Motoboy:</label>
+                            <select id="motoboyHorario" required>
+                                <option value="">Selecione um motoboy</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="dataHorario">Data:</label>
+                            <input type="date" id="dataHorario" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="horaInicio">Hora de Início:</label>
+                            <input type="time" id="horaInicio" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="horaFim">Hora de Término:</label>
+                            <input type="time" id="horaFim">
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary">➕ Registrar Horário</button>
+                        </div>
+                    </form>
+                    
+                    <div class="horarios-list">
+                        <h4>Horários Registrados Hoje</h4>
+                        <div id="listaHorarios"></div>
+                    </div>
+                </div>
+                
+                <div class="ranking-motoboys">
+                    <h4>Ranking de Produtividade</h4>
+                    <div id="rankingContainer"></div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- CONTROLE DE PRODUTIVIDADE DOS VENDEDORES -->
+        <section id="produtividade-vendedores">
+            <h2>📈 Análise de Produtividade dos Vendedores</h2>
+            
+            <div class="produtividade-section">
+                <div class="produtividade-header">
+                    <h3>Dashboard de Vendedores</h3>
+                    <div class="filtros-produtividade">
+                        <div class="filtro-produtividade">
+                            <label for="filtroPeriodoVendedor">Período:</label>
+                            <select id="filtroPeriodoVendedor" onchange="atualizarProdutividadeVendedores()">
+                                <option value="hoje">Hoje</option>
+                                <option value="semana" selected>Esta Semana</option>
+                                <option value="mes">Este Mês</option>
+                                <option value="trimestre">Este Trimestre</option>
+                                <option value="ano">Este Ano</option>
+                                <option value="todos">Todos</option>
+                            </select>
+                        </div>
+                        <div class="filtro-produtividade">
+                            <label for="filtroMetricaVendedor">Métrica:</label>
+                            <select id="filtroMetricaVendedor" onchange="atualizarProdutividadeVendedores()">
+                                <option value="faturamento">Faturamento</option>
+                                <option value="vendas">Nº de Vendas</option>
+                                <option value="ticket">Ticket Médio</option>
+                                <option value="clientes">Clientes Únicos</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Cards de métricas gerais -->
+                <div class="indicadores-produtividade">
+                    <div class="indicador-card">
+                        <h4>Vendedor Top</h4>
+                        <div class="indicador-valor" id="topVendedor">-</div>
+                        <div class="indicador-descricao" id="topVendedorDetalhes">- em faturamento</div>
+                    </div>
+                    <div class="indicador-card">
+                        <h4>Faturamento Médio</h4>
+                        <div class="indicador-valor" id="faturamentoMedio">R$ 0</div>
+                        <div class="indicador-descricao">por vendedor</div>
+                    </div>
+                    <div class="indicador-card">
+                        <h4>Vendas/Dia</h4>
+                        <div class="indicador-valor" id="vendasPorDia">0</div>
+                        <div class="indicador-descricao">média por vendedor</div>
+                    </div>
+                    <div class="indicador-card">
+                        <h4>Ticket Médio</h4>
+                        <div class="indicador-valor" id="ticketMedio">R$ 0</div>
+                        <div class="indicador-descricao">por venda</div>
+                    </div>
+                </div>
+                
+                <!-- Gráficos de vendedores -->
+                <div class="dashboard-graficos" style="margin-top: 20px;">
+                    <div class="grafico-box">
+                        <h4>Faturamento por Vendedor</h4>
+                        <canvas id="graficoFaturamentoVendedores" height="200"></canvas>
+                    </div>
+                    <div class="grafico-box">
+                        <h4>Evolução de Vendas</h4>
+                        <canvas id="graficoEvolucaoVendedores" height="200"></canvas>
+                    </div>
+                    <div class="grafico-box">
+                        <h4>Distribuição de Clientes</h4>
+                        <canvas id="graficoClientesVendedores" height="200"></canvas>
+                    </div>
+                    <div class="grafico-box">
+                        <h4>Comparativo de Métricas</h4>
+                        <canvas id="graficoComparativoVendedores" height="200"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Ranking detalhado de vendedores -->
+                <div class="ranking-vendedores" style="margin-top: 30px;">
+                    <h4>Ranking de Vendedores - Desempenho Detalhado</h4>
+                    <div class="table-container">
+                        <table id="tabelaVendedores">
+                            <thead>
+                                <tr>
+                                    <th>Posição</th>
+                                    <th>Vendedor</th>
+                                    <th>Faturamento Total</th>
+                                    <th>Nº de Vendas</th>
+                                    <th>Ticket Médio</th>
+                                    <th>Clientes Únicos</th>
+                                    <th>Taxa de Entrega</th>
+                                    <th>Meta Atingida</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpoTabelaVendedores"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Análise individual -->
+                <div class="analise-individual" style="margin-top: 30px;">
+                    <h4>Análise Individual por Vendedor</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="selecionarVendedor">Selecione o Vendedor:</label>
+                            <select id="selecionarVendedor" onchange="analisarVendedorIndividual()">
+                                <option value="">Selecione um vendedor</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="periodoAnalise">Período da Análise:</label>
+                            <select id="periodoAnalise" onchange="analisarVendedorIndividual()">
+                                <option value="30">Últimos 30 dias</option>
+                                <option value="90">Últimos 90 dias</option>
+                                <option value="180">Últimos 6 meses</option>
+                                <option value="365">Último ano</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div id="detalhesVendedor" style="display: none;">
+                        <div class="indicadores-produtividade" style="margin-top: 20px;">
+                            <div class="indicador-card">
+                                <h4>Faturamento no Período</h4>
+                                <div class="indicador-valor" id="fatVendedorPeriodo">R$ 0</div>
+                                <div class="indicador-descricao">Total vendido</div>
+                            </div>
+                            <div class="indicador-card">
+                                <h4>Média Diária</h4>
+                                <div class="indicador-valor" id="mediaDiariaVendedor">R$ 0</div>
+                                <div class="indicador-descricao">Faturamento/dia</div>
+                            </div>
+                            <div class="indicador-card">
+                                <h4>Vendas Concluídas</h4>
+                                <div class="indicador-valor" id="vendasConcluidasVendedor">0</div>
+                                <div class="indicador-descricao">Entregues</div>
+                            </div>
+                            <div class="indicador-card">
+                                <h4>Taxa de Conversão</h4>
+                                <div class="indicador-valor" id="taxaConversaoVendedor">0%</div>
+                                <div class="indicador-descricao">Vendas/Clientes</div>
+                            </div>
+                        </div>
+                        
+                        <div class="report-actions" style="margin-top: 20px;">
+                            <button class="btn btn-primary" onclick="gerarRelatorioVendedor()">📊 Relatório Individual</button>
+                            <button class="btn btn-success" onclick="exportarDadosVendedor()">📄 Exportar Dados</button>
+                            <button class="btn btn-warning" onclick="definirMetaVendedor()">🎯 Definir Meta</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Relatório de comparação -->
+                <div class="report-actions" style="margin-top: 30px; justify-content: center;">
+                    <button class="btn btn-info" onclick="gerarRelatorioComparativo()">📈 Relatório Comparativo</button>
+                    <button class="btn btn-primary" onclick="exportarRankingVendedores()">📋 Exportar Ranking</button>
+                    <button class="btn btn-success" onclick="analisarTendenciaVendas()">📊 Análise de Tendência</button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- FORM CADASTRO -->
+        <section id="cadastro">
+            <h2>Cadastrar / Gerenciar Entregas</h2>
+            <form id="formEntrega">
+                <input type="hidden" id="indiceEdicao">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="cliente">Cliente:</label>
+                        <input type="text" id="cliente" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="emailCliente">E-mail do Cliente:</label>
+                        <input type="email" id="emailCliente">
+                    </div>
+                    <div class="form-group">
+                        <label for="vendedor">Vendedor:</label>
+                        <input type="text" id="vendedor" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="motoboy">Motoboy:</label>
+                        <input type="text" id="motoboy" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="nf">Número da NF:</label>
+                        <input type="text" id="nf" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="endereco">Endereço:</label>
+                        <input type="text" id="endereco" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="data">Data:</label>
+                        <input type="date" id="data" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="hora">Hora:</label>
+                        <input type="time" id="hora" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="valor">Valor (R$):</label>
+                        <input type="number" id="valor" step="0.01" required min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status:</label>
+                        <select id="status" required>
+                            <option value="Pendente">Pendente</option>
+                            <option value="Em Rota">Em Rota</option>
+                            <option value="Entregue">Entregue</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="avaliacao">Avaliação (1-5):</label>
+                        <input type="number" id="avaliacao" min="1" max="5">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">💾 Salvar Entrega</button>
+                    <button type="button" class="btn btn-secondary" onclick="limparFormulario()">🧹 Limpar</button>
+                    <button type="button" class="btn btn-success" onclick="duplicarEntrega()">📋 Duplicar</button>
+                </div>
+            </form>
+            
+            <input type="text" id="busca" placeholder="Buscar por cliente, vendedor ou motoboy..." oninput="filtrarEntregas()">
+            
+            <div class="table-container">
+                <table id="tabelaEntregas">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Vendedor</th>
+                            <th>Motoboy</th>
+                            <th>NF</th>
+                            <th>Endereço</th>
+                            <th>Data</th>
+                            <th>Hora</th>
+                            <th>Valor</th>
+                            <th>Status</th>
+                            <th>Avaliação</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- RELATÓRIO / PDF -->
+        <section id="relatorio">
+            <h2>Relatório e Compartilhamento</h2>
+            <div class="report-actions">
+                <button class="btn btn-primary" onclick="gerarPDFCompleto()">📑 PDF Completo</button>
+                <button class="btn btn-success" onclick="gerarPDFResumido()">📊 PDF Resumido</button>
+                <button class="btn btn-secondary" onclick="exportarParaCSV()">📄 Exportar CSV</button>
+                <button class="btn btn-danger" onclick="fecharDia()">🕓 Fechar Dia</button>
+                <button class="btn btn-warning" onclick="gerarRelatorioProdutividade()">📈 Produtividade</button>
+                <button class="btn btn-info" onclick="gerarRelatorioHorarios()">⏰ Horários</button>
+            </div>
+            <pre id="saidaRelatorio"></pre>
+        </section>
+    </main>
+    
+    <footer>
+        © 2025 - Sistema de Entregas de Autopeças | Desenvolvido para otimizar o gerenciamento de entregas
+    </footer>
+    
+    <!-- Modal de Confirmação -->
+    <div id="modalConfirmacao" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Confirmação</div>
+                <button class="close-modal" onclick="fecharModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalMensagem">
+                <!-- Mensagem será inserida aqui -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+                <button class="btn btn-danger" id="btnConfirmarAcao">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de Compartilhamento de Rota -->
+    <div id="modalCompartilhamento" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🗺️ Compartilhar Rota</div>
+                <button class="close-modal" onclick="fecharModalCompartilhamento()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalCompartilhamentoBody">
+                <!-- Conteúdo será inserido aqui -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="fecharModalCompartilhamento()">Fechar</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notificacao"></div>
+    
+    <script>
+        // =============================================
+        // MÓDULO PRINCIPAL DO SISTEMA
+        // =============================================
+        const SistemaEntregas = {
+            // Dados do sistema
+            entregas: [],
+            horarios: [],
+            metasVendedores: {},
+            
+            // Inicialização do sistema
+            init() {
+                try {
+                    // Configurar data atual como padrão
+                    const hoje = new Date().toISOString().split('T')[0];
+                    document.getElementById("data").value = hoje;
+                    document.getElementById("dataHorario").value = hoje;
+                    
+                    // Registrar eventos dos formulários
+                    document.getElementById("formEntrega").addEventListener("submit", (e) => this.salvarEntrega(e));
+                    document.getElementById("formHorario").addEventListener("submit", (e) => this.registrarHorario(e));
+                    
+                    // Carregar dados iniciais
+                    this.carregarDados();
+                    this.carregarMetasVendedores();
+                    this.atualizarUI();
+                    
+                    this.notificar("Sistema carregado com sucesso!", "sucesso");
+                } catch (error) {
+                    console.error("Erro na inicialização:", error);
+                    this.notificar("Erro ao carregar o sistema", "erro");
+                }
+            },
+            
+            // Carregar dados do sistema
+            carregarDados() {
+                // Simular carregamento de dados
+                const entregasSalvas = localStorage.getItem("entregas");
+                const horariosSalvos = localStorage.getItem("horarios");
+                
+                this.entregas = entregasSalvas ? JSON.parse(entregasSalvas) : [];
+                this.horarios = horariosSalvos ? JSON.parse(horariosSalvos) : [];
+                
+                // Atualizar lista de motoboys
+                this.atualizarListaMotoboys();
+            },
+            
+            // Carregar metas de vendedores
+            carregarMetasVendedores() {
+                const metasSalvas = localStorage.getItem("metasVendedores");
+                this.metasVendedores = metasSalvas ? JSON.parse(metasSalvas) : {};
+            },
+            
+            // Salvar dados do sistema
+            salvarDados() {
+                localStorage.setItem("entregas", JSON.stringify(this.entregas));
+                localStorage.setItem("horarios", JSON.stringify(this.horarios));
+            },
+            
+            // Salvar metas de vendedores
+            salvarMetasVendedores() {
+                localStorage.setItem("metasVendedores", JSON.stringify(this.metasVendedores));
+            },
+            
+            // =============================================
+            // GERENCIAMENTO DE ENTREGAS
+            // =============================================
+            
+            // Salvar entrega (novo ou edição)
+            salvarEntrega(e) {
+                e.preventDefault();
+                
+                const idEdicao = document.getElementById("indiceEdicao").value;
+                const entrega = this.obterDadosFormulario();
+                
+                if (!this.validarEntrega(entrega)) return;
+                
+                if (idEdicao) {
+                    // Atualizar entrega existente
+                    const index = this.entregas.findIndex(e => e.id == idEdicao);
+                    if (index !== -1) {
+                        entrega.id = parseInt(idEdicao);
+                        this.entregas[index] = entrega;
+                        this.notificar("Entrega atualizada com sucesso!", "sucesso");
+                    }
+                } else {
+                    // Adicionar nova entrega
+                    entrega.id = this.entregas.length > 0 ? Math.max(...this.entregas.map(e => e.id)) + 1 : 1;
+                    this.entregas.push(entrega);
+                    this.notificar("Entrega adicionada com sucesso!", "sucesso");
+                }
+                
+                this.salvarDados();
+                this.limparFormulario();
+                this.atualizarUI();
+            },
+            
+            // Obter dados do formulário de entrega
+            obterDadosFormulario() {
+                return {
+                    cliente: document.getElementById("cliente").value.trim(),
+                    emailCliente: document.getElementById("emailCliente").value.trim(),
+                    vendedor: document.getElementById("vendedor").value.trim(),
+                    motoboy: document.getElementById("motoboy").value.trim(),
+                    nf: document.getElementById("nf").value.trim(),
+                    endereco: document.getElementById("endereco").value.trim(),
+                    data: document.getElementById("data").value,
+                    hora: document.getElementById("hora").value,
+                    valor: parseFloat(document.getElementById("valor").value),
+                    status: document.getElementById("status").value,
+                    avaliacao: document.getElementById("avaliacao").value ? parseInt(document.getElementById("avaliacao").value) : null
+                };
+            },
+            
+            // Validar dados da entrega
+            validarEntrega(entrega) {
+                if (!entrega.cliente || !entrega.vendedor || !entrega.motoboy || 
+                    !entrega.nf || !entrega.endereco || !entrega.data || 
+                    !entrega.hora || !entrega.valor || !entrega.status) {
+                    this.notificar("Preencha todos os campos obrigatórios!", "erro");
+                    return false;
+                }
+                
+                if (entrega.valor <= 0) {
+                    this.notificar("O valor deve ser maior que zero!", "erro");
+                    return false;
+                }
+                
+                if (entrega.avaliacao && (entrega.avaliacao < 1 || entrega.avaliacao > 5)) {
+                    this.notificar("A avaliação deve ser entre 1 e 5!", "erro");
+                    return false;
+                }
+                
+                return true;
+            },
+            
+            // Editar entrega
+            editarEntrega(id) {
+                const entrega = this.entregas.find(e => e.id === id);
+                if (!entrega) return;
+                
+                document.getElementById("cliente").value = entrega.cliente;
+                document.getElementById("emailCliente").value = entrega.emailCliente || "";
+                document.getElementById("vendedor").value = entrega.vendedor;
+                document.getElementById("motoboy").value = entrega.motoboy;
+                document.getElementById("nf").value = entrega.nf;
+                document.getElementById("endereco").value = entrega.endereco;
+                document.getElementById("data").value = entrega.data;
+                document.getElementById("hora").value = entrega.hora;
+                document.getElementById("valor").value = entrega.valor;
+                document.getElementById("status").value = entrega.status;
+                document.getElementById("avaliacao").value = entrega.avaliacao || "";
+                document.getElementById("indiceEdicao").value = entrega.id;
+                
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                this.notificar(`Editando entrega de ${entrega.cliente}`);
+            },
+            
+            // Excluir entrega
+            excluirEntrega(id) {
+                this.entregas = this.entregas.filter(e => e.id !== id);
+                this.salvarDados();
+                this.atualizarUI();
+                this.notificar("Entrega excluída com sucesso!", "sucesso");
+            },
+            
+            // Duplicar entrega
+            duplicarEntrega() {
+                const idEdicao = document.getElementById("indiceEdicao").value;
+                if (idEdicao) {
+                    document.getElementById("indiceEdicao").value = "";
+                    document.getElementById("nf").value = "";
+                    this.notificar("Dados duplicados. Preencha a nova NF e salve.");
+                } else {
+                    this.notificar("Preencha os dados da entrega primeiro", "erro");
+                }
+            },
+            
+            // Limpar formulário
+            limparFormulario() {
+                document.getElementById("formEntrega").reset();
+                document.getElementById("indiceEdicao").value = "";
+                
+                // Definir data atual como padrão
+                const hoje = new Date().toISOString().split('T')[0];
+                document.getElementById("data").value = hoje;
+            },
+            
+            // Filtrar entregas
+            filtrarEntregas() {
+                const termo = document.getElementById("busca").value.toLowerCase();
+                const filtradas = this.entregas.filter(e =>
+                    e.cliente.toLowerCase().includes(termo) ||
+                    e.vendedor.toLowerCase().includes(termo) ||
+                    e.motoboy.toLowerCase().includes(termo) ||
+                    e.nf.toLowerCase().includes(termo)
+                );
+                
+                this.atualizarTabela(filtradas);
+            },
+            
+            // =============================================
+            // GERENCIAMENTO DE HORÁRIOS
+            // =============================================
+            
+            // Registrar horário de motoboy
+            registrarHorario(e) {
+                e.preventDefault();
+                
+                const horario = {
+                    motoboy: document.getElementById("motoboyHorario").value,
+                    data: document.getElementById("dataHorario").value,
+                    horaInicio: document.getElementById("horaInicio").value,
+                    horaFim: document.getElementById("horaFim").value || null
+                };
+                
+                if (!horario.motoboy || !horario.data || !horario.horaInicio) {
+                    this.notificar("Preencha todos os campos obrigatórios!", "erro");
+                    return;
+                }
+                
+                // Calcular duração se horaFim estiver preenchida
+                if (horario.horaFim) {
+                    horario.duracao = this.calcularDiferencaHoras(horario.horaInicio, horario.horaFim);
+                }
+                
+                horario.id = this.horarios.length > 0 ? Math.max(...this.horarios.map(h => h.id)) + 1 : 1;
+                this.horarios.push(horario);
+                
+                this.salvarDados();
+                document.getElementById("formHorario").reset();
+                document.getElementById("dataHorario").value = new Date().toISOString().split('T')[0];
+                
+                this.notificar("Horário registrado com sucesso!", "sucesso");
+                this.atualizarUI();
+            },
+            
+            // Finalizar horário
+            finalizarHorario(id) {
+                const horario = this.horarios.find(h => h.id === id);
+                if (horario) {
+                    const horaAtual = new Date().toTimeString().slice(0, 5);
+                    horario.horaFim = horaAtual;
+                    horario.duracao = this.calcularDiferencaHoras(horario.horaInicio, horaAtual);
+                    
+                    this.salvarDados();
+                    this.atualizarUI();
+                    this.notificar("Horário finalizado com sucesso!", "sucesso");
+                }
+            },
+            
+            // Calcular diferença entre horas
+            calcularDiferencaHoras(horaInicio, horaFim) {
+                const [hInicio, mInicio] = horaInicio.split(':').map(Number);
+                const [hFim, mFim] = horaFim.split(':').map(Number);
+                
+                const inicioMinutos = hInicio * 60 + mInicio;
+                const fimMinutos = hFim * 60 + mFim;
+                
+                let diferencaMinutos = fimMinutos - inicioMinutos;
+                
+                // Se a diferença for negativa, assumir que passou da meia-noite
+                if (diferencaMinutos < 0) {
+                    diferencaMinutos += 24 * 60;
+                }
+                
+                return (diferencaMinutos / 60).toFixed(2);
+            },
+            
+            // Atualizar lista de motoboys
+            atualizarListaMotoboys() {
+                const select = document.getElementById('motoboyHorario');
+                const motoboys = [...new Set(this.entregas.map(e => e.motoboy))];
+                
+                // Limpar opções exceto a primeira
+                while (select.children.length > 1) {
+                    select.removeChild(select.lastChild);
+                }
+                
+                // Adicionar motoboys
+                motoboys.forEach(motoboy => {
+                    const option = document.createElement('option');
+                    option.value = motoboy;
+                    option.textContent = motoboy;
+                    select.appendChild(option);
+                });
+            },
+            
+            // =============================================
+            // COMPARTILHAMENTO DE ROTAS
+            // =============================================
+            
+            // Compartilhar rota
+            compartilharRota(id) {
+                const entrega = this.entregas.find(e => e.id === id);
+                if (!entrega) return;
+                
+                // Gerar link do Google Maps
+                const endereco = encodeURIComponent(entrega.endereco);
+                const linkRota = `https://www.google.com/maps/dir/?api=1&destination=${endereco}&travelmode=driving`;
+                
+                // Abrir em nova aba
+                window.open(linkRota, '_blank');
+                
+                this.notificar("Rota aberta no Google Maps!", "sucesso");
+            },
+            
+            // Compartilhar rota por WhatsApp
+            compartilharRotaWhatsApp(id) {
+                const entrega = this.entregas.find(e => e.id === id);
+                if (!entrega) return;
+                
+                // Gerar link do Google Maps
+                const endereco = encodeURIComponent(entrega.endereco);
+                const linkRota = `https://www.google.com/maps/dir/?api=1&destination=${endereco}&travelmode=driving`;
+                
+                // Mensagem para WhatsApp
+                const mensagem = encodeURIComponent(
+                    `Rota de entrega para ${entrega.cliente}\n` +
+                    `Endereço: ${entrega.endereco}\n` +
+                    `Link da rota: ${linkRota}`
+                );
+                
+                const urlWhatsApp = `https://wa.me/?text=${mensagem}`;
+                
+                // Abrir WhatsApp
+                window.open(urlWhatsApp, '_blank');
+                
+                this.notificar("Compartilhando rota via WhatsApp...", "sucesso");
+            },
+            
+            // Copiar link da rota
+            copiarLinkRota(id) {
+                const entrega = this.entregas.find(e => e.id === id);
+                if (!entrega) return;
+                
+                // Gerar link do Google Maps
+                const endereco = encodeURIComponent(entrega.endereco);
+                const linkRota = `https://www.google.com/maps/dir/?api=1&destination=${endereco}&travelmode=driving`;
+                
+                // Copiar para área de transferência
+                navigator.clipboard.writeText(linkRota).then(() => {
+                    this.notificar("Link da rota copiado para a área de transferência!", "sucesso");
+                }).catch(() => {
+                    // Fallback para navegadores mais antigos
+                    const textArea = document.createElement("textarea");
+                    textArea.value = linkRota;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(textArea);
+                    this.notificar("Link da rota copiado para a área de transferência!", "sucesso");
+                });
+            },
+            
+            // Modal de compartilhamento de rota
+            mostrarModalCompartilhamento(id) {
+                const entrega = this.entregas.find(e => e.id === id);
+                if (!entrega) return;
+                
+                // Gerar link do Google Maps
+                const endereco = encodeURIComponent(entrega.endereco);
+                const linkRota = `https://www.google.com/maps/dir/?api=1&destination=${endereco}&travelmode=driving`;
+                
+                const modalBody = document.getElementById('modalCompartilhamentoBody');
+                modalBody.innerHTML = `
+                    <p><strong>Cliente:</strong> ${entrega.cliente}</p>
+                    <p><strong>Endereço:</strong> ${entrega.endereco}</p>
+                    <p><strong>Link da rota:</strong></p>
+                    <input type="text" id="linkRotaInput" value="${linkRota}" readonly style="width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px;">
+                    <div class="form-actions" style="justify-content: center; margin-top: 15px;">
+                        <button class="btn btn-route" onclick="SistemaEntregas.compartilharRota(${id})" style="margin: 5px;">
+                            🗺️ Abrir no Maps
+                        </button>
+                        <button class="btn btn-success" onclick="SistemaEntregas.compartilharRotaWhatsApp(${id})" style="margin: 5px;">
+                            💬 Compartilhar no WhatsApp
+                        </button>
+                        <button class="btn btn-primary" onclick="SistemaEntregas.copiarLinkRota(${id})" style="margin: 5px;">
+                            📋 Copiar Link
+                        </button>
+                    </div>
+                `;
+                
+                document.getElementById('modalCompartilhamento').style.display = 'flex';
+            },
+            
+            // =============================================
+            // ATUALIZAÇÃO DA INTERFACE
+            // =============================================
+            
+            // Atualizar toda a UI
+            atualizarUI() {
+                this.atualizarDashboard();
+                this.atualizarTabela();
+                this.atualizarHorarios();
+                this.atualizarProdutividade();
+                this.atualizarProdutividadeVendedores();
+                this.previsualizarRelatorio();
+            },
+            
+            // Atualizar dashboard
+            atualizarDashboard() {
+                const total = this.entregas.length;
+                const faturamento = this.entregas.reduce((a, e) => a + parseFloat(e.valor), 0);
+                const avaliacoes = this.entregas.filter(e => e.avaliacao).map(e => parseInt(e.avaliacao));
+                const avalMedia = avaliacoes.length > 0 ? 
+                    (avaliacoes.reduce((a, b) => a + b, 0) / avaliacoes.length).toFixed(1) : 0;
+                
+                // Entregas de hoje
+                const hoje = new Date().toISOString().split('T')[0];
+                const entregasHoje = this.entregas.filter(e => e.data === hoje).length;
+                
+                document.getElementById("totalEntregas").textContent = total;
+                document.getElementById("faturamento").textContent = this.formatarMoeda(faturamento);
+                document.getElementById("avaliacaoMedia").innerHTML = `<span style="color:#ffb300;">⭐️</span> ${avalMedia}`;
+                document.getElementById("entregasHoje").textContent = entregasHoje;
+                
+                this.atualizarGraficos();
+            },
+            
+            // Atualizar tabela de entregas
+            atualizarTabela(lista = this.entregas) {
+                const tbody = document.querySelector("#tabelaEntregas tbody");
+                tbody.innerHTML = "";
+                
+                if (lista.length === 0) {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `<td colspan="11" style="text-align: center; padding: 20px;">Nenhuma entrega encontrada</td>`;
+                    tbody.appendChild(tr);
+                    return;
+                }
+                
+                lista.forEach((e) => {
+                    const tr = document.createElement("tr");
+                    const statusClass = this.obterStatusClass(e.status);
+                    
+                    tr.innerHTML = `
+                        <td>${e.cliente}</td>
+                        <td>${e.vendedor}</td>
+                        <td>${e.motoboy}</td>
+                        <td>${e.nf}</td>
+                        <td>${e.endereco}</td>
+                        <td>${this.formatarData(e.data)}</td>
+                        <td>${e.hora}</td>
+                        <td>${this.formatarMoeda(e.valor)}</td>
+                        <td><span class="${statusClass}">${e.status}</span></td>
+                        <td>${e.avaliacao ? "⭐".repeat(e.avaliacao) : "-"}</td>
+                        <td class="actions">
+                            <button class="btn-route" onclick="SistemaEntregas.mostrarModalCompartilhamento(${e.id})" title="Compartilhar Rota">🗺️</button>
+                            <button class="btn-edit" onclick="SistemaEntregas.editarEntrega(${e.id})" title="Editar">✏️</button>
+                            <button class="btn-delete" onclick="SistemaEntregas.solicitarExclusao(${e.id})" title="Excluir">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            },
+            
+            // Atualizar lista de horários
+            atualizarHorarios() {
+                const container = document.getElementById('listaHorarios');
+                const hoje = new Date().toISOString().split('T')[0];
+                
+                const horariosHoje = this.horarios.filter(h => h.data === hoje);
+                
+                if (horariosHoje.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; padding: 20px; color: #666;">Nenhum horário registrado para hoje</p>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                
+                horariosHoje.forEach(horario => {
+                    const item = document.createElement('div');
+                    item.className = 'horario-item';
+                    
+                    const status = horario.horaFim ? 'finalizado' : 'em_andamento';
+                    const statusClass = status === 'finalizado' ? 'status-ativo' : 'status-inativo';
+                    const statusText = status === 'finalizado' ? 'Finalizado' : 'Em Andamento';
+                    
+                    const duracao = horario.horaFim ? 
+                        this.formatarHoras(horario.duracao) : 
+                        '--:--';
+                        
+                    item.innerHTML = `
+                        <div class="horario-info">
+                            <div class="horario-nome">${horario.motoboy}</div>
+                            <div class="horario-detalhes">
+                                <span>Início: ${horario.horaInicio}</span>
+                                <span>Término: ${horario.horaFim || '--:--'}</span>
+                                <span class="horario-duracao">Duração: ${duracao}</span>
+                                <span class="${statusClass}">${statusText}</span>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            ${!horario.horaFim ? `
+                                <button class="btn btn-success" onclick="SistemaEntregas.finalizarHorario(${horario.id})" title="Finalizar Jornada">
+                                    🏁 Finalizar
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                    
+                    container.appendChild(item);
+                });
+            },
+            
+            // Atualizar produtividade
+            atualizarProdutividade() {
+                const dadosMotoboys = this.calcularDadosProdutividade();
+                this.atualizarIndicadoresProdutividade(dadosMotoboys);
+                this.atualizarRankingProdutividade(dadosMotoboys);
+            },
+            
+            // Calcular dados de produtividade
+            calcularDadosProdutividade() {
+                const dados = {};
+                
+                this.entregas.forEach(entrega => {
+                    if (!dados[entrega.motoboy]) {
+                        dados[entrega.motoboy] = {
+                            nome: entrega.motoboy,
+                            totalEntregas: 0,
+                            entregasConcluidas: 0,
+                            faturamento: 0,
+                            avaliacoes: []
+                        };
+                    }
+                    
+                    dados[entrega.motoboy].totalEntregas++;
+                    dados[entrega.motoboy].faturamento += parseFloat(entrega.valor);
+                    
+                    if (entrega.status === 'Entregue') {
+                        dados[entrega.motoboy].entregasConcluidas++;
+                    }
+                    
+                    if (entrega.avaliacao) {
+                        dados[entrega.motoboy].avaliacoes.push(parseInt(entrega.avaliacao));
+                    }
+                });
+                
+                // Calcular métricas derivadas
+                Object.values(dados).forEach(motoboy => {
+                    motoboy.taxaEntrega = motoboy.totalEntregas > 0 
+                        ? (motoboy.entregasConcluidas / motoboy.totalEntregas * 100).toFixed(1)
+                        : 0;
+                        
+                    motoboy.avaliacaoMedia = motoboy.avaliacoes.length > 0
+                        ? (motoboy.avaliacoes.reduce((a, b) => a + b, 0) / motoboy.avaliacoes.length).toFixed(1)
+                        : 0;
+                });
+                
+                return dados;
+            },
+            
+            // Atualizar indicadores de produtividade
+            atualizarIndicadoresProdutividade(dadosMotoboys) {
+                const motoboysArray = Object.values(dadosMotoboys);
+                
+                if (motoboysArray.length === 0) {
+                    document.getElementById('topMotoboy').textContent = '-';
+                    document.getElementById('topMotoboyDetalhes').textContent = '- entregas';
+                    document.getElementById('mediaEntregas').textContent = '0';
+                    document.getElementById('taxaEntrega').textContent = '0%';
+                    document.getElementById('entregasPendentes').textContent = '0';
+                    return;
+                }
+                
+                // Motoboy top
+                const motoboyTop = motoboysArray.reduce((top, current) => 
+                    current.totalEntregas > top.totalEntregas ? current : top
+                );
+                
+                document.getElementById('topMotoboy').textContent = motoboyTop.nome;
+                document.getElementById('topMotoboyDetalhes').textContent = `${motoboyTop.totalEntregas} entregas`;
+                
+                // Média de entregas
+                const mediaEntregas = (motoboysArray.reduce((sum, m) => sum + m.totalEntregas, 0) / motoboysArray.length).toFixed(1);
+                document.getElementById('mediaEntregas').textContent = mediaEntregas;
+                
+                // Taxa de entrega
+                const totalEntregas = motoboysArray.reduce((sum, m) => sum + m.totalEntregas, 0);
+                const entregasConcluidas = motoboysArray.reduce((sum, m) => sum + m.entregasConcluidas, 0);
+                const taxaEntrega = totalEntregas > 0 ? (entregasConcluidas / totalEntregas * 100).toFixed(1) : 0;
+                document.getElementById('taxaEntrega').textContent = `${taxaEntrega}%`;
+                
+                // Entregas pendentes para hoje
+                const hoje = new Date().toISOString().split('T')[0];
+                const entregasPendentes = this.entregas.filter(e => e.data === hoje && e.status !== 'Entregue').length;
+                document.getElementById('entregasPendentes').textContent = entregasPendentes;
+            },
+            
+            // Atualizar ranking de produtividade
+            atualizarRankingProdutividade(dadosMotoboys) {
+                const container = document.getElementById('rankingContainer');
+                const ordenacao = document.getElementById('filtroOrdenacao').value;
+                
+                let motoboysArray = Object.values(dadosMotoboys);
+                
+                // Ordenar
+                switch(ordenacao) {
+                    case 'entregas':
+                        motoboysArray.sort((a, b) => b.totalEntregas - a.totalEntregas);
+                        break;
+                    case 'faturamento':
+                        motoboysArray.sort((a, b) => b.faturamento - a.faturamento);
+                        break;
+                    case 'avaliacao':
+                        motoboysArray.sort((a, b) => b.avaliacaoMedia - a.avaliacaoMedia);
+                        break;
+                    case 'produtividade':
+                        motoboysArray.sort((a, b) => b.taxaEntrega - a.taxaEntrega);
+                        break;
+                }
+                
+                container.innerHTML = '';
+                
+                if (motoboysArray.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; padding: 20px;">Nenhum dado disponível</p>';
+                    return;
+                }
+                
+                motoboysArray.forEach((motoboy, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'ranking-item';
+                    
+                    item.innerHTML = `
+                        <div class="ranking-posicao">${index + 1}º</div>
+                        <div class="ranking-nome">
+                            <strong>${motoboy.nome}</strong>
+                        </div>
+                        <div class="ranking-metricas">
+                            <div class="ranking-metrica">
+                                <div class="ranking-metrica-valor">${motoboy.totalEntregas}</div>
+                                <div class="ranking-metrica-label">Entregas</div>
+                            </div>
+                            <div class="ranking-metrica">
+                                <div class="ranking-metrica-valor">${this.formatarMoeda(motoboy.faturamento)}</div>
+                                <div class="ranking-metrica-label">Faturamento</div>
+                            </div>
+                            <div class="ranking-metrica">
+                                <div class="ranking-metrica-valor">${motoboy.avaliacaoMedia}</div>
+                                <div class="ranking-metrica-label">Avaliação</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(item);
+                });
+            },
+            
+            // =============================================
+            // ANÁLISE DE PRODUTIVIDADE DOS VENDEDORES
+            // =============================================
+            
+            calcularDadosVendedores(periodo = "todos") {
+                const dados = {};
+                const hoje = new Date();
+                
+                this.entregas.forEach(entrega => {
+                    // Filtrar por período
+                    if (periodo !== "todos") {
+                        const dataEntrega = new Date(entrega.data + "T" + entrega.hora);
+                        const diffDias = Math.floor((hoje - dataEntrega) / (1000 * 60 * 60 * 24));
+                        
+                        if (periodo === "hoje" && entrega.data !== hoje.toISOString().split('T')[0]) return;
+                        if (periodo === "semana" && diffDias > 7) return;
+                        if (periodo === "mes" && diffDias > 30) return;
+                        if (periodo === "trimestre" && diffDias > 90) return;
+                        if (periodo === "ano" && diffDias > 365) return;
+                    }
+                    
+                    if (!dados[entrega.vendedor]) {
+                        dados[entrega.vendedor] = {
+                            nome: entrega.vendedor,
+                            totalVendas: 0,
+                            faturamento: 0,
+                            clientes: new Set(),
+                            entregasConcluidas: 0,
+                            avaliacoes: [],
+                            datasVendas: []
+                        };
+                    }
+                    
+                    dados[entrega.vendedor].totalVendas++;
+                    dados[entrega.vendedor].faturamento += parseFloat(entrega.valor);
+                    dados[entrega.vendedor].clientes.add(entrega.cliente);
+                    dados[entrega.vendedor].datasVendas.push(entrega.data);
+                    
+                    if (entrega.status === 'Entregue') {
+                        dados[entrega.vendedor].entregasConcluidas++;
+                    }
+                    
+                    if (entrega.avaliacao) {
+                        dados[entrega.vendedor].avaliacoes.push(parseInt(entrega.avaliacao));
+                    }
+                });
+                
+                // Calcular métricas derivadas
+                Object.values(dados).forEach(vendedor => {
+                    vendedor.clientesUnicos = vendedor.clientes.size;
+                    vendedor.ticketMedio = vendedor.totalVendas > 0 
+                        ? (vendedor.faturamento / vendedor.totalVendas).toFixed(2)
+                        : 0;
+                        
+                    vendedor.taxaEntrega = vendedor.totalVendas > 0 
+                        ? (vendedor.entregasConcluidas / vendedor.totalVendas * 100).toFixed(1)
+                        : 0;
+                        
+                    vendedor.avaliacaoMedia = vendedor.avaliacoes.length > 0
+                        ? (vendedor.avaliacoes.reduce((a, b) => a + b, 0) / vendedor.avaliacoes.length).toFixed(1)
+                        : 0;
+                        
+                    // Calcular meta atingida
+                    vendedor.meta = this.metasVendedores[vendedor.nome] || 0;
+                    vendedor.metaAtingida = vendedor.meta > 0 
+                        ? ((vendedor.faturamento / vendedor.meta) * 100).toFixed(1)
+                        : 0;
+                });
+                
+                return dados;
+            },
+            
+            atualizarProdutividadeVendedores() {
+                const periodo = document.getElementById("filtroPeriodoVendedor").value;
+                const dadosVendedores = this.calcularDadosVendedores(periodo);
+                
+                this.atualizarIndicadoresVendedores(dadosVendedores);
+                this.atualizarRankingVendedores(dadosVendedores);
+                this.atualizarGraficosVendedores(dadosVendedores);
+                this.atualizarListaVendedores();
+            },
+            
+            atualizarIndicadoresVendedores(dadosVendedores) {
+                const vendedoresArray = Object.values(dadosVendedores);
+                
+                if (vendedoresArray.length === 0) {
+                    document.getElementById('topVendedor').textContent = '-';
+                    document.getElementById('topVendedorDetalhes').textContent = '-';
+                    document.getElementById('faturamentoMedio').textContent = 'R$ 0';
+                    document.getElementById('vendasPorDia').textContent = '0';
+                    document.getElementById('ticketMedio').textContent = 'R$ 0';
+                    return;
+                }
+                
+                // Vendedor top por faturamento
+                const vendedorTop = vendedoresArray.reduce((top, current) => 
+                    current.faturamento > top.faturamento ? current : top
+                );
+                
+                document.getElementById('topVendedor').textContent = vendedorTop.nome;
+                document.getElementById('topVendedorDetalhes').textContent = 
+                    `${this.formatarMoeda(vendedorTop.faturamento)} em faturamento`;
+                
+                // Faturamento médio
+                const faturamentoMedio = vendedoresArray.reduce((sum, v) => sum + v.faturamento, 0) / vendedoresArray.length;
+                document.getElementById('faturamentoMedio').textContent = this.formatarMoeda(faturamentoMedio);
+                
+                // Vendas por dia (média)
+                const totalVendas = vendedoresArray.reduce((sum, v) => sum + v.totalVendas, 0);
+                const diasAtivos = Math.max(...vendedoresArray.map(v => v.datasVendas.length));
+                const vendasPorDia = diasAtivos > 0 ? (totalVendas / diasAtivos).toFixed(1) : 0;
+                document.getElementById('vendasPorDia').textContent = vendasPorDia;
+                
+                // Ticket médio geral
+                const ticketMedioGeral = totalVendas > 0 
+                    ? (vendedoresArray.reduce((sum, v) => sum + v.faturamento, 0) / totalVendas).toFixed(2)
+                    : 0;
+                document.getElementById('ticketMedio').textContent = `R$ ${ticketMedioGeral}`;
+            },
+            
+            atualizarRankingVendedores(dadosVendedores) {
+                const tbody = document.getElementById('corpoTabelaVendedores');
+                const metrica = document.getElementById('filtroMetricaVendedor').value;
+                
+                let vendedoresArray = Object.values(dadosVendedores);
+                
+                // Ordenar por métrica selecionada
+                switch(metrica) {
+                    case 'faturamento':
+                        vendedoresArray.sort((a, b) => b.faturamento - a.faturamento);
+                        break;
+                    case 'vendas':
+                        vendedoresArray.sort((a, b) => b.totalVendas - a.totalVendas);
+                        break;
+                    case 'ticket':
+                        vendedoresArray.sort((a, b) => b.ticketMedio - a.ticketMedio);
+                        break;
+                    case 'clientes':
+                        vendedoresArray.sort((a, b) => b.clientesUnicos - a.clientesUnicos);
+                        break;
+                }
+                
+                tbody.innerHTML = '';
+                
+                if (vendedoresArray.length === 0) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td colspan="9" style="text-align: center; padding: 20px;">Nenhum dado disponível</td>`;
+                    tbody.appendChild(tr);
+                    return;
+                }
+                
+                vendedoresArray.forEach((vendedor, index) => {
+                    const tr = document.createElement('tr');
+                    
+                    // Determinar classe da meta
+                    let metaClass = 'meta-nao-atingida';
+                    let metaTexto = 'Sem meta';
+                    
+                    if (vendedor.meta > 0) {
+                        const percentual = parseFloat(vendedor.metaAtingida);
+                        if (percentual >= 100) {
+                            metaClass = 'meta-atingida';
+                            metaTexto = `${percentual}%`;
+                        } else if (percentual >= 70) {
+                            metaClass = 'meta-parcial';
+                            metaTexto = `${percentual}%`;
+                        } else {
+                            metaTexto = `${percentual}%`;
+                        }
+                    }
+                    
+                    tr.innerHTML = `
+                        <td><strong>${index + 1}º</strong></td>
+                        <td><strong>${vendedor.nome}</strong></td>
+                        <td>${this.formatarMoeda(vendedor.faturamento)}</td>
+                        <td>${vendedor.totalVendas}</td>
+                        <td>R$ ${vendedor.ticketMedio}</td>
+                        <td>${vendedor.clientesUnicos}</td>
+                        <td>${vendedor.taxaEntrega}%</td>
+                        <td><span class="${metaClass}">${metaTexto}</span></td>
+                        <td class="actions">
+                            <button class="btn-edit" onclick="SistemaEntregas.analisarVendedorEspecifico('${vendedor.nome}')" title="Analisar">
+                                📊
+                            </button>
+                            <button class="btn-route" onclick="SistemaEntregas.definirMetaVendedorEspecifico('${vendedor.nome}')" title="Definir Meta">
+                                🎯
+                            </button>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(tr);
+                });
+            },
+            
+            atualizarGraficosVendedores(dadosVendedores) {
+                this.graficoFaturamentoVendedores(dadosVendedores);
+                this.graficoEvolucaoVendedores();
+                this.graficoClientesVendedores(dadosVendedores);
+                this.graficoComparativoVendedores(dadosVendedores);
+            },
+            
+            graficoFaturamentoVendedores(dadosVendedores) {
+                const vendedoresArray = Object.values(dadosVendedores);
+                
+                if (vendedoresArray.length === 0) return;
+                
+                // Ordenar por faturamento e pegar top 10
+                const topVendedores = vendedoresArray
+                    .sort((a, b) => b.faturamento - a.faturamento)
+                    .slice(0, 10);
+                
+                if (window.chartFaturamentoVendedores) window.chartFaturamentoVendedores.destroy();
+                
+                const ctx = document.getElementById("graficoFaturamentoVendedores");
+                if (!ctx) return;
+                
+                window.chartFaturamentoVendedores = new Chart(ctx.getContext("2d"), {
+                    type: "bar",
+                    data: {
+                        labels: topVendedores.map(v => v.nome),
+                        datasets: [{
+                            label: "Faturamento (R$)",
+                            data: topVendedores.map(v => v.faturamento),
+                            backgroundColor: "#2e7d32"
+                        }]
+                    },
+                    options: {
+                        plugins: { 
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => `R$ ${context.raw.toFixed(2)}`
+                                }
+                            }
+                        },
+                        scales: { 
+                            y: { 
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: (value) => `R$ ${value.toFixed(2)}`
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            
+            graficoEvolucaoVendedores() {
+                // Agrupar vendas por mês e vendedor
+                const dadosPorMes = {};
+                
+                this.entregas.forEach(entrega => {
+                    const data = new Date(entrega.data);
+                    const mesAno = `${data.getMonth() + 1}/${data.getFullYear()}`;
+                    
+                    if (!dadosPorMes[mesAno]) {
+                        dadosPorMes[mesAno] = {};
+                    }
+                    
+                    if (!dadosPorMes[mesAno][entrega.vendedor]) {
+                        dadosPorMes[mesAno][entrega.vendedor] = 0;
+                    }
+                    
+                    dadosPorMes[mesAno][entrega.vendedor] += parseFloat(entrega.valor);
+                });
+                
+                const meses = Object.keys(dadosPorMes).sort((a, b) => {
+                    const [mesA, anoA] = a.split('/').map(Number);
+                    const [mesB, anoB] = b.split('/').map(Number);
+                    return anoA - anoB || mesA - mesB;
+                });
+                
+                // Pegar top 5 vendedores para o gráfico
+                const todosVendedores = [...new Set(this.entregas.map(e => e.vendedor))];
+                const faturamentoPorVendedor = {};
+                
+                todosVendedores.forEach(vendedor => {
+                    faturamentoPorVendedor[vendedor] = this.entregas
+                        .filter(e => e.vendedor === vendedor)
+                        .reduce((sum, e) => sum + parseFloat(e.valor), 0);
+                });
+                
+                const top5Vendedores = Object.entries(faturamentoPorVendedor)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(([vendedor]) => vendedor);
+                
+                if (top5Vendedores.length === 0) return;
+                
+                // Cores para cada vendedor
+                const cores = ["#2e7d32", "#1565c0", "#f57c00", "#c2185b", "#5d4037"];
+                
+                if (window.chartEvolucaoVendedores) window.chartEvolucaoVendedores.destroy();
+                
+                const ctx = document.getElementById("graficoEvolucaoVendedores");
+                if (!ctx) return;
+                
+                const datasets = top5Vendedores.map((vendedor, index) => ({
+                    label: vendedor,
+                    data: meses.map(mes => dadosPorMes[mes][vendedor] || 0),
+                    borderColor: cores[index % cores.length],
+                    backgroundColor: cores[index % cores.length] + "20",
+                    fill: false,
+                    tension: 0.4
+                }));
+                
+                window.chartEvolucaoVendedores = new Chart(ctx.getContext("2d"), {
+                    type: "line",
+                    data: {
+                        labels: meses,
+                        datasets: datasets
+                    },
+                    options: {
+                        plugins: { 
+                            legend: { display: true, position: "top" },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => `${context.dataset.label}: R$ ${context.raw.toFixed(2)}`
+                                }
+                            }
+                        },
+                        scales: { 
+                            y: { 
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: (value) => `R$ ${value.toFixed(2)}`
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            
+            graficoClientesVendedores(dadosVendedores) {
+                const vendedoresArray = Object.values(dadosVendedores);
+                
+                if (vendedoresArray.length === 0) return;
+                
+                // Top 8 vendedores por clientes únicos
+                const topVendedores = vendedoresArray
+                    .sort((a, b) => b.clientesUnicos - a.clientesUnicos)
+                    .slice(0, 8);
+                
+                if (window.chartClientesVendedores) window.chartClientesVendedores.destroy();
+                
+                const ctx = document.getElementById("graficoClientesVendedores");
+                if (!ctx) return;
+                
+                window.chartClientesVendedores = new Chart(ctx.getContext("2d"), {
+                    type: "polarArea",
+                    data: {
+                        labels: topVendedores.map(v => v.nome),
+                        datasets: [{
+                            label: "Clientes Únicos",
+                            data: topVendedores.map(v => v.clientesUnicos),
+                            backgroundColor: [
+                                "#2e7d32", "#388e3c", "#43a047", "#4caf50",
+                                "#66bb6a", "#81c784", "#a5d6a7", "#c8e6c9"
+                            ]
+                        }]
+                    },
+                    options: {
+                        plugins: { 
+                            legend: { display: true, position: "right" }
+                        }
+                    }
+                });
+            },
+            
+            graficoComparativoVendedores(dadosVendedores) {
+                const vendedoresArray = Object.values(dadosVendedores);
+                
+                if (vendedoresArray.length === 0) return;
+                
+                // Pegar top 5 vendedores para comparação
+                const topVendedores = vendedoresArray
+                    .sort((a, b) => b.faturamento - a.faturamento)
+                    .slice(0, 5);
+                
+                if (topVendedores.length === 0) return;
+                
+                if (window.chartComparativoVendedores) window.chartComparativoVendedores.destroy();
+                
+                const ctx = document.getElementById("graficoComparativoVendedores");
+                if (!ctx) return;
+                
+                // Normalizar os dados para comparação (0-100)
+                const maxFaturamento = Math.max(...topVendedores.map(v => v.faturamento));
+                const maxVendas = Math.max(...topVendedores.map(v => v.totalVendas));
+                const maxClientes = Math.max(...topVendedores.map(v => v.clientesUnicos));
+                
+                window.chartComparativoVendedores = new Chart(ctx.getContext("2d"), {
+                    type: "radar",
+                    data: {
+                        labels: ["Faturamento", "Nº de Vendas", "Clientes Únicos", "Ticket Médio", "Taxa de Entrega"],
+                        datasets: topVendedores.map((vendedor, index) => {
+                            const cores = ["#2e7d32", "#1565c0", "#f57c00", "#c2185b", "#5d4037"];
+                            return {
+                                label: vendedor.nome,
+                                data: [
+                                    (vendedor.faturamento / maxFaturamento) * 100,
+                                    (vendedor.totalVendas / maxVendas) * 100,
+                                    (vendedor.clientesUnicos / maxClientes) * 100,
+                                    vendedor.ticketMedio,
+                                    vendedor.taxaEntrega
+                                ],
+                                borderColor: cores[index % cores.length],
+                                backgroundColor: cores[index % cores.length] + "20",
+                                fill: true
+                            };
+                        })
+                    },
+                    options: {
+                        plugins: { 
+                            legend: { display: true, position: "top" },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const label = context.dataset.label || '';
+                                        const value = context.raw;
+                                        const labelText = context.chart.data.labels[context.dataIndex];
+                                        
+                                        if (labelText === "Faturamento") return `${label}: ${this.formatarMoeda(topVendedores.find(v => v.nome === label).faturamento)}`;
+                                        if (labelText === "Nº de Vendas") return `${label}: ${topVendedores.find(v => v.nome === label).totalVendas} vendas`;
+                                        if (labelText === "Clientes Únicos") return `${label}: ${topVendedores.find(v => v.nome === label).clientesUnicos} clientes`;
+                                        if (labelText === "Ticket Médio") return `${label}: R$ ${topVendedores.find(v => v.nome === label).ticketMedio}`;
+                                        if (labelText === "Taxa de Entrega") return `${label}: ${topVendedores.find(v => v.nome === label).taxaEntrega}%`;
+                                        return `${label}: ${value}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: (value) => `${value}%`
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            
+            atualizarListaVendedores() {
+                const select = document.getElementById('selecionarVendedor');
+                const vendedores = [...new Set(this.entregas.map(e => e.vendedor))];
+                
+                // Limpar opções exceto a primeira
+                while (select.children.length > 1) {
+                    select.removeChild(select.lastChild);
+                }
+                
+                // Adicionar vendedores
+                vendedores.forEach(vendedor => {
+                    const option = document.createElement('option');
+                    option.value = vendedor;
+                    option.textContent = vendedor;
+                    select.appendChild(option);
+                });
+            },
+            
+            analisarVendedorIndividual() {
+                const vendedorNome = document.getElementById('selecionarVendedor').value;
+                const periodoDias = parseInt(document.getElementById('periodoAnalise').value);
+                
+                if (!vendedorNome) {
+                    document.getElementById('detalhesVendedor').style.display = 'none';
+                    return;
+                }
+                
+                const hoje = new Date();
+                const dataLimite = new Date(hoje);
+                dataLimite.setDate(hoje.getDate() - periodoDias);
+                
+                // Filtrar vendas do vendedor no período
+                const vendasVendedor = this.entregas.filter(entrega => {
+                    if (entrega.vendedor !== vendedorNome) return false;
+                    
+                    const dataEntrega = new Date(entrega.data + "T" + entrega.hora);
+                    return dataEntrega >= dataLimite;
+                });
+                
+                if (vendasVendedor.length === 0) {
+                    this.notificar("Nenhuma venda encontrada para este vendedor no período selecionado", "erro");
+                    document.getElementById('detalhesVendedor').style.display = 'none';
+                    return;
+                }
+                
+                // Calcular métricas
+                const faturamento = vendasVendedor.reduce((sum, e) => sum + parseFloat(e.valor), 0);
+                const vendasConcluidas = vendasVendedor.filter(e => e.status === 'Entregue').length;
+                const clientesUnicos = new Set(vendasVendedor.map(e => e.cliente)).size;
+                const mediaDiaria = faturamento / periodoDias;
+                const taxaConversao = clientesUnicos > 0 ? (vendasVendedor.length / clientesUnicos * 100).toFixed(1) : 0;
+                
+                // Atualizar UI
+                document.getElementById('fatVendedorPeriodo').textContent = this.formatarMoeda(faturamento);
+                document.getElementById('mediaDiariaVendedor').textContent = this.formatarMoeda(mediaDiaria);
+                document.getElementById('vendasConcluidasVendedor').textContent = vendasConcluidas;
+                document.getElementById('taxaConversaoVendedor').textContent = `${taxaConversao}%`;
+                
+                document.getElementById('detalhesVendedor').style.display = 'block';
+            },
+            
+            analisarVendedorEspecifico(nomeVendedor) {
+                const select = document.getElementById('selecionarVendedor');
+                select.value = nomeVendedor;
+                
+                // Disparar evento de mudança
+                select.dispatchEvent(new Event('change'));
+                
+                // Rolar para a seção de análise individual
+                document.getElementById('detalhesVendedor').scrollIntoView({ behavior: 'smooth' });
+            },
+            
+            definirMetaVendedor() {
+                const vendedorNome = document.getElementById('selecionarVendedor').value;
+                
+                if (!vendedorNome) {
+                    this.notificar("Selecione um vendedor primeiro", "erro");
+                    return;
+                }
+                
+                const metaAtual = this.metasVendedores[vendedorNome] || 0;
+                const novaMeta = prompt(`Definir meta de faturamento para ${vendedorNome}:`, metaAtual);
+                
+                if (novaMeta !== null && !isNaN(parseFloat(novaMeta)) && parseFloat(novaMeta) >= 0) {
+                    this.metasVendedores[vendedorNome] = parseFloat(novaMeta);
+                    this.salvarMetasVendedores();
+                    this.atualizarProdutividadeVendedores();
+                    this.notificar(`Meta definida para ${vendedorNome}: ${this.formatarMoeda(parseFloat(novaMeta))}`, "sucesso");
+                }
+            },
+            
+            definirMetaVendedorEspecifico(nomeVendedor) {
+                const metaAtual = this.metasVendedores[nomeVendedor] || 0;
+                const novaMeta = prompt(`Definir meta de faturamento para ${nomeVendedor}:`, metaAtual);
+                
+                if (novaMeta !== null && !isNaN(parseFloat(novaMeta)) && parseFloat(novaMeta) >= 0) {
+                    this.metasVendedores[nomeVendedor] = parseFloat(novaMeta);
+                    this.salvarMetasVendedores();
+                    this.atualizarProdutividadeVendedores();
+                    this.notificar(`Meta definida para ${nomeVendedor}: ${this.formatarMoeda(parseFloat(novaMeta))}`, "sucesso");
+                }
+            },
+            
+            gerarRelatorioVendedor() {
+                const vendedorNome = document.getElementById('selecionarVendedor').value;
+                
+                if (!vendedorNome) {
+                    this.notificar("Selecione um vendedor primeiro", "erro");
+                    return;
+                }
+                
+                const periodoDias = parseInt(document.getElementById('periodoAnalise').value);
+                const hoje = new Date();
+                const dataLimite = new Date(hoje);
+                dataLimite.setDate(hoje.getDate() - periodoDias);
+                
+                // Filtrar vendas do vendedor no período
+                const vendasVendedor = this.entregas.filter(entrega => {
+                    if (entrega.vendedor !== vendedorNome) return false;
+                    
+                    const dataEntrega = new Date(entrega.data + "T" + entrega.hora);
+                    return dataEntrega >= dataLimite;
+                });
+                
+                if (vendasVendedor.length === 0) {
+                    this.notificar("Nenhuma venda encontrada para este vendedor no período selecionado", "erro");
+                    return;
+                }
+                
+                const doc = new jspdf.jsPDF();
+                
+                // Cabeçalho
+                doc.setFontSize(16);
+                doc.text(`📊 Relatório Individual - ${vendedorNome}`, 10, 14);
+                doc.setFontSize(12);
+                
+                const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+                const periodoText = periodoDias === 30 ? "Últimos 30 dias" : 
+                                   periodoDias === 90 ? "Últimos 90 dias" :
+                                   periodoDias === 180 ? "Últimos 6 meses" : "Último ano";
+                
+                doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+                doc.text(`Período Analisado: ${periodoText}`, 10, 32);
+                
+                // Métricas principais
+                const faturamento = vendasVendedor.reduce((sum, e) => sum + parseFloat(e.valor), 0);
+                const vendasConcluidas = vendasVendedor.filter(e => e.status === 'Entregue').length;
+                const clientesUnicos = new Set(vendasVendedor.map(e => e.cliente)).size;
+                const mediaDiaria = faturamento / periodoDias;
+                const ticketMedio = faturamento / vendasVendedor.length;
+                
+                let y = 45;
+                
+                doc.setFontSize(14);
+                doc.text("Métricas Principais:", 10, y);
+                y += 10;
+                
+                doc.setFontSize(12);
+                doc.text(`• Faturamento Total: ${this.formatarMoeda(faturamento)}`, 15, y);
+                y += 8;
+                doc.text(`• Nº de Vendas: ${vendasVendedor.length}`, 15, y);
+                y += 8;
+                doc.text(`• Vendas Concluídas: ${vendasConcluidas} (${((vendasConcluidas / vendasVendedor.length) * 100).toFixed(1)}%)`, 15, y);
+                y += 8;
+                doc.text(`• Clientes Únicos: ${clientesUnicos}`, 15, y);
+                y += 8;
+                doc.text(`• Ticket Médio: ${this.formatarMoeda(ticketMedio)}`, 15, y);
+                y += 8;
+                doc.text(`• Média Diária: ${this.formatarMoeda(mediaDiaria)}`, 15, y);
+                y += 10;
+                
+                // Meta
+                const meta = this.metasVendedores[vendedorNome] || 0;
+                if (meta > 0) {
+                    const metaAtingida = (faturamento / meta) * 100;
+                    doc.text(`• Meta Atingida: ${metaAtingida.toFixed(1)}%`, 15, y);
+                    y += 10;
+                }
+                
+                // Tabela de vendas recentes
+                doc.setFontSize(14);
+                doc.text("Vendas Recentes:", 10, y);
+                y += 10;
+                
+                const colunas = [
+                    { header: "Data", dataKey: "data" },
+                    { header: "Cliente", dataKey: "cliente" },
+                    { header: "Valor", dataKey: "valor" },
+                    { header: "Status", dataKey: "status" }
+                ];
+                
+                const linhas = vendasVendedor
+                    .sort((a, b) => new Date(b.data) - new Date(a.data))
+                    .slice(0, 20)
+                    .map(venda => ({
+                        data: this.formatarData(venda.data),
+                        cliente: venda.cliente,
+                        valor: this.formatarMoeda(venda.valor),
+                        status: venda.status
+                    }));
+                
+                doc.autoTable({
+                    startY: y,
+                    columns: colunas,
+                    body: linhas,
+                    headStyles: { fillColor: "#2e7d32" },
+                    styles: { fontSize: 9 }
+                });
+                
+                doc.save(`Relatorio_${vendedorNome}_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+                this.notificar(`Relatório de ${vendedorNome} gerado com sucesso!`, "sucesso");
+            },
+            
+            exportarDadosVendedor() {
+                const vendedorNome = document.getElementById('selecionarVendedor').value;
+                
+                if (!vendedorNome) {
+                    this.notificar("Selecione um vendedor primeiro", "erro");
+                    return;
+                }
+                
+                // Filtrar vendas do vendedor
+                const vendasVendedor = this.entregas.filter(entrega => entrega.vendedor === vendedorNome);
+                
+                if (vendasVendedor.length === 0) {
+                    this.notificar("Nenhuma venda encontrada para este vendedor", "erro");
+                    return;
+                }
+                
+                const headers = ["Data", "Cliente", "NF", "Endereço", "Valor", "Status", "Motoboy", "Avaliação"];
+                const csvData = [headers];
+                
+                vendasVendedor.forEach(venda => {
+                    const row = [
+                        this.formatarData(venda.data),
+                        venda.cliente,
+                        venda.nf,
+                        venda.endereco,
+                        venda.valor,
+                        venda.status,
+                        venda.motoboy,
+                        venda.avaliacao || ""
+                    ];
+                    csvData.push(row);
+                });
+                
+                const csvContent = csvData.map(row => row.map(field => `"${field}"`).join(",")).join("\n");
+                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                
+                link.setAttribute("href", url);
+                link.setAttribute("download", `vendas_${vendedorNome}_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = "hidden";
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                this.notificar(`Dados de ${vendedorNome} exportados com sucesso!`, "sucesso");
+            },
+            
+            gerarRelatorioComparativo() {
+                const dadosVendedores = this.calcularDadosVendedores("todos");
+                const vendedoresArray = Object.values(dadosVendedores);
+                
+                if (vendedoresArray.length < 2) {
+                    this.notificar("É necessário pelo menos 2 vendedores para gerar relatório comparativo", "erro");
+                    return;
+                }
+                
+                const doc = new jspdf.jsPDF();
+                
+                // Cabeçalho
+                doc.setFontSize(16);
+                doc.text("📈 Relatório Comparativo de Vendedores", 10, 14);
+                doc.setFontSize(12);
+                
+                const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+                doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+                doc.text(`Total de Vendedores: ${vendedoresArray.length}`, 10, 32);
+                
+                // Ranking comparativo
+                const colunas = [
+                    { header: "Posição", dataKey: "posicao" },
+                    { header: "Vendedor", dataKey: "vendedor" },
+                    { header: "Faturamento", dataKey: "faturamento" },
+                    { header: "Vendas", dataKey: "vendas" },
+                    { header: "Ticket Médio", dataKey: "ticket" },
+                    { header: "Clientes", dataKey: "clientes" },
+                    { header: "Meta", dataKey: "meta" }
+                ];
+                
+                const linhas = vendedoresArray
+                    .sort((a, b) => b.faturamento - a.faturamento)
+                    .map((vendedor, index) => ({
+                        posicao: `${index + 1}º`,
+                        vendedor: vendedor.nome,
+                        faturamento: this.formatarMoeda(vendedor.faturamento),
+                        vendas: vendedor.totalVendas,
+                        ticket: `R$ ${vendedor.ticketMedio}`,
+                        clientes: vendedor.clientesUnicos,
+                        meta: vendedor.meta > 0 ? `${vendedor.metaAtingida}%` : "Sem meta"
+                    }));
+                
+                doc.autoTable({
+                    startY: 40,
+                    columns: colunas,
+                    body: linhas,
+                    headStyles: { fillColor: "#2e7d32" },
+                    styles: { fontSize: 9 }
+                });
+                
+                // Análise comparativa
+                const finalY = doc.lastAutoTable.finalY + 10;
+                doc.setFontSize(14);
+                doc.text("Análise Comparativa:", 10, finalY);
+                
+                // Calcular diferenças
+                const topVendedor = vendedoresArray[0];
+                const segundoVendedor = vendedoresArray[1];
+                
+                if (segundoVendedor) {
+                    const diffFaturamento = topVendedor.faturamento - segundoVendedor.faturamento;
+                    const diffPercentual = (diffFaturamento / segundoVendedor.faturamento * 100).toFixed(1);
+                    
+                    doc.setFontSize(12);
+                    doc.text(`• ${topVendedor.nome} lidera com ${this.formatarMoeda(topVendedor.faturamento)}`, 15, finalY + 10);
+                    doc.text(`• Diferença para o 2º colocado: ${this.formatarMoeda(diffFaturamento)} (${diffPercentual}%)`, 15, finalY + 18);
+                }
+                
+                doc.save(`Relatorio_Comparativo_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+                this.notificar("Relatório comparativo gerado com sucesso!", "sucesso");
+            },
+            
+            exportarRankingVendedores() {
+                const dadosVendedores = this.calcularDadosVendedores("todos");
+                const vendedoresArray = Object.values(dadosVendedores);
+                
+                if (vendedoresArray.length === 0) {
+                    this.notificar("Nenhum dado disponível para exportar", "erro");
+                    return;
+                }
+                
+                const headers = ["Posição", "Vendedor", "Faturamento Total", "Nº de Vendas", "Ticket Médio", "Clientes Únicos", "Taxa de Entrega", "Meta Atingida"];
+                const csvData = [headers];
+                
+                vendedoresArray
+                    .sort((a, b) => b.faturamento - a.faturamento)
+                    .forEach((vendedor, index) => {
+                        const row = [
+                            `${index + 1}º`,
+                            vendedor.nome,
+                            vendedor.faturamento,
+                            vendedor.totalVendas,
+                            vendedor.ticketMedio,
+                            vendedor.clientesUnicos,
+                            `${vendedor.taxaEntrega}%`,
+                            vendedor.meta > 0 ? `${vendedor.metaAtingida}%` : "Sem meta"
+                        ];
+                        csvData.push(row);
+                    });
+                
+                const csvContent = csvData.map(row => row.map(field => `"${field}"`).join(",")).join("\n");
+                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                
+                link.setAttribute("href", url);
+                link.setAttribute("download", `ranking_vendedores_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = "hidden";
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                this.notificar("Ranking de vendedores exportado com sucesso!", "sucesso");
+            },
+            
+            analisarTendenciaVendas() {
+                // Agrupar vendas por mês
+                const dadosPorMes = {};
+                
+                this.entregas.forEach(entrega => {
+                    const data = new Date(entrega.data);
+                    const mesAno = `${data.getMonth() + 1}/${data.getFullYear()}`;
+                    
+                    if (!dadosPorMes[mesAno]) {
+                        dadosPorMes[mesAno] = {
+                            faturamento: 0,
+                            vendas: 0,
+                            vendedores: new Set()
+                        };
+                    }
+                    
+                    dadosPorMes[mesAno].faturamento += parseFloat(entrega.valor);
+                    dadosPorMes[mesAno].vendas++;
+                    dadosPorMes[mesAno].vendedores.add(entrega.vendedor);
+                });
+                
+                const meses = Object.keys(dadosPorMes).sort((a, b) => {
+                    const [mesA, anoA] = a.split('/').map(Number);
+                    const [mesB, anoB] = b.split('/').map(Number);
+                    return anoA - anoB || mesA - mesB;
+                });
+                
+                if (meses.length < 3) {
+                    this.notificar("Dados insuficientes para análise de tendência (mínimo 3 meses)", "erro");
+                    return;
+                }
+                
+                // Calcular crescimento
+                const ultimoMes = meses[meses.length - 1];
+                const penultimoMes = meses[meses.length - 2];
+                const antepenultimoMes = meses[meses.length - 3];
+                
+                const crescimentoUltimo = dadosPorMes[penultimoMes]?.faturamento > 0 
+                    ? ((dadosPorMes[ultimoMes].faturamento - dadosPorMes[penultimoMes].faturamento) / dadosPorMes[penultimoMes].faturamento * 100).toFixed(1)
+                    : 0;
+                
+                const crescimentoMedio = dadosPorMes[antepenultimoMes]?.faturamento > 0
+                    ? ((dadosPorMes[ultimoMes].faturamento - dadosPorMes[antepenultimoMes].faturamento) / dadosPorMes[antepenultimoMes].faturamento * 100).toFixed(1)
+                    : 0;
+                
+                const mensagem = `
+Análise de Tendência de Vendas:
+
+Últimos 3 meses analisados:
+• ${antepenultimoMes}: ${this.formatarMoeda(dadosPorMes[antepenultimoMes]?.faturamento || 0)}
+• ${penultimoMes}: ${this.formatarMoeda(dadosPorMes[penultimoMes]?.faturamento || 0)}
+• ${ultimoMes}: ${this.formatarMoeda(dadosPorMes[ultimoMes]?.faturamento || 0)}
+
+Crescimento do último mês: ${crescimentoUltimo}%
+Crescimento médio (3 meses): ${crescimentoMedio}%
+
+Número médio de vendedores ativos: ${(meses.reduce((sum, mes) => sum + dadosPorMes[mes].vendedores.size, 0) / meses.length).toFixed(1)}
+Ticket médio: ${this.formatarMoeda(meses.reduce((sum, mes) => sum + dadosPorMes[mes].faturamento, 0) / meses.reduce((sum, mes) => sum + dadosPorMes[mes].vendas, 0))}
+                `;
+                
+                this.notificar("Análise de tendência concluída", "sucesso");
+                document.getElementById("saidaRelatorio").textContent = mensagem;
+            },
+            
+            // =============================================
+            // ATUALIZAÇÃO DE GRÁFICOS
+            // =============================================
+            
+            atualizarGraficos() {
+                this.graficoStatus();
+                this.graficoVendedores();
+                this.graficoVendasPorDia();
+                this.graficoMotoboys();
+            },
+            
+            // Gráfico de status
+            graficoStatus() {
+                const statuses = ["Pendente", "Em Rota", "Entregue"];
+                const statusCount = { Pendente: 0, "Em Rota": 0, Entregue: 0 };
+                
+                this.entregas.forEach(e => statusCount[e.status]++);
+                
+                if (window.chartStatus) window.chartStatus.destroy();
+                
+                const ctx = document.getElementById("graficoStatus");
+                if (!ctx) return;
+                
+                window.chartStatus = new Chart(ctx.getContext("2d"), {
+                    type: "doughnut",
+                    data: {
+                        labels: statuses,
+                        datasets: [{
+                            data: statuses.map(s => statusCount[s]),
+                            backgroundColor: ["#f44336", "#ff9800", "#4caf50"]
+                        }]
+                    },
+                    options: {
+                        plugins: {
+                            legend: { display: true, position: "bottom" }
+                        }
+                    }
+                });
+            },
+            
+            // Gráfico de vendedores
+            graficoVendedores() {
+                const dados = {};
+                this.entregas.forEach(e => {
+                    if (!dados[e.vendedor]) dados[e.vendedor] = 0;
+                    dados[e.vendedor] += parseFloat(e.valor);
+                });
+                
+                const labels = Object.keys(dados);
+                if (!labels.length) return;
+                
+                if (window.chartVend) window.chartVend.destroy();
+                
+                const ctx = document.getElementById("graficoVendedores");
+                if (!ctx) return;
+                
+                window.chartVend = new Chart(ctx.getContext("2d"), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: "R$ Vendido",
+                            data: Object.values(dados),
+                            backgroundColor: "#0d47a1"
+                        }]
+                    },
+                    options: {
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            },
+            
+            // Gráfico de vendas por dia
+            graficoVendasPorDia() {
+                const porDia = {};
+                this.entregas.forEach(e => {
+                    if (!porDia[e.data]) porDia[e.data] = 0;
+                    porDia[e.data] += parseFloat(e.valor);
+                });
+                
+                const datas = Object.keys(porDia).sort();
+                if (!datas.length) return;
+                
+                if (window.chartDia) window.chartDia.destroy();
+                
+                const ctx = document.getElementById("graficoDias");
+                if (!ctx) return;
+                
+                window.chartDia = new Chart(ctx.getContext("2d"), {
+                    type: "line",
+                    data: {
+                        labels: datas.map(d => this.formatarData(d)),
+                        datasets: [{
+                            label: "Faturamento (R$)",
+                            data: datas.map(d => porDia[d]),
+                            borderColor: "#1565c0",
+                            backgroundColor: "rgba(21, 101, 192, 0.1)",
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        plugins: { legend: { display: true } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            },
+            
+            // Gráfico de motoboys
+            graficoMotoboys() {
+                const dados = {};
+                this.entregas.forEach(e => {
+                    if (!dados[e.motoboy]) dados[e.motoboy] = 0;
+                    dados[e.motoboy]++;
+                });
+                
+                const labels = Object.keys(dados);
+                if (!labels.length) return;
+                
+                if (window.chartMotoboy) window.chartMotoboy.destroy();
+                
+                const ctx = document.getElementById("graficoMotoboys");
+                if (!ctx) return;
+                
+                window.chartMotoboy = new Chart(ctx.getContext("2d"), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: "Qtde Entregas",
+                            data: Object.values(dados),
+                            backgroundColor: "#1565c0"
+                        }]
+                    },
+                    options: {
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            },
+            
+            // =============================================
+            // RELATÓRIOS E EXPORTAÇÃO
+            // =============================================
+            
+            // Pré-visualizar relatório
+            previsualizarRelatorio() {
+                let texto = "";
+                let total = 0;
+                
+                if (!this.entregas.length) {
+                    texto = "Nenhuma entrega registrada.";
+                } else {
+                    this.entregas.forEach((e, i) => {
+                        texto += `${i + 1}. ${e.cliente} - ${e.vendedor} - ${e.motoboy} - NF:${e.nf} - ${e.status} - ${this.formatarMoeda(e.valor)}\n`;
+                        total += parseFloat(e.valor);
+                    });
+                    
+                    texto += `\nTotal: ${this.entregas.length}`;
+                    texto += `\nFaturamento: ${this.formatarMoeda(total)}`;
+                    
+                    // Adicionar estatísticas
+                    const entregues = this.entregas.filter(e => e.status === "Entregue").length;
+                    const pendentes = this.entregas.filter(e => e.status === "Pendente").length;
+                    const emRota = this.entregas.filter(e => e.status === "Em Rota").length;
+                    
+                    texto += `\n\nEstatísticas:\n`;
+                    texto += `- Entregues: ${entregues}\n`;
+                    texto += `- Em Rota: ${emRota}\n`;
+                    texto += `- Pendentes: ${pendentes}`;
+                }
+                
+                document.getElementById("saidaRelatorio").textContent = texto;
+            },
+            
+            // Gerar PDF completo
+            gerarPDFCompleto() {
+                if (this.entregas.length === 0) {
+                    this.notificar("Nenhuma entrega para gerar relatório", "erro");
+                    return;
+                }
+                
+                const doc = new jspdf.jsPDF();
+                
+                // Cabeçalho
+                doc.setFontSize(16);
+                doc.text("🚚 Relatório Completo de Entregas", 10, 14);
+                doc.setFontSize(12);
+                
+                const totalEntregas = this.entregas.length;
+                const totalFaturado = this.entregas.reduce((a, e) => a + parseFloat(e.valor), 0);
+                const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+                
+                doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+                doc.text(`Total de Entregas: ${totalEntregas}`, 10, 32);
+                doc.text(`Faturamento Total: ${this.formatarMoeda(totalFaturado)}`, 10, 40);
+                
+                // Tabela de entregas
+                const colunas = [
+                    { header: "Cliente", dataKey: "cliente" },
+                    { header: "Vendedor", dataKey: "vendedor" },
+                    { header: "Motoboy", dataKey: "motoboy" },
+                    { header: "NF", dataKey: "nf" },
+                    { header: "Data", dataKey: "data" },
+                    { header: "Valor", dataKey: "valor" },
+                    { header: "Status", dataKey: "status" }
+                ];
+                
+                const linhas = this.entregas.map(e => ({
+                    ...e,
+                    data: this.formatarData(e.data),
+                    valor: this.formatarMoeda(e.valor)
+                }));
+                
+                doc.autoTable({
+                    startY: 50,
+                    columns: colunas,
+                    body: linhas,
+                    headStyles: { fillColor: "#0d47a1" },
+                    styles: { fontSize: 9 },
+                    margin: { top: 50 }
+                });
+                
+                doc.save(`Relatorio_Completo_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+                this.notificar("PDF completo gerado com sucesso!", "sucesso");
+            },
+            
+            // Gerar PDF resumido
+            gerarPDFResumido() {
+                if (this.entregas.length === 0) {
+                    this.notificar("Nenhuma entrega para gerar relatório", "erro");
+                    return;
+                }
+                
+                const doc = new jspdf.jsPDF();
+                
+                // Cabeçalho
+                doc.setFontSize(16);
+                doc.text("📊 Relatório Resumido de Entregas", 10, 14);
+                doc.setFontSize(12);
+                
+                const totalEntregas = this.entregas.length;
+                const totalFaturado = this.entregas.reduce((a, e) => a + parseFloat(e.valor), 0);
+                const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+                
+                doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+                doc.text(`Total de Entregas: ${totalEntregas}`, 10, 32);
+                doc.text(`Faturamento Total: ${this.formatarMoeda(totalFaturado)}`, 10, 40);
+                
+                // Estatísticas
+                let y = 50;
+                
+                // Por status
+                const porStatus = {};
+                this.entregas.forEach(e => {
+                    porStatus[e.status] = (porStatus[e.status] || 0) + 1;
+                });
+                
+                doc.text("Distribuição por Status:", 10, y);
+                y += 8;
+                
+                Object.entries(porStatus).forEach(([status, qtd]) => {
+                    doc.text(`${status}: ${qtd} (${((qtd / totalEntregas) * 100).toFixed(1)}%)`, 15, y);
+                    y += 6;
+                });
+                
+                y += 5;
+                
+                // Top vendedores
+                const porVendedorValor = {};
+                this.entregas.forEach(e => {
+                    if (!porVendedorValor[e.vendedor]) porVendedorValor[e.vendedor] = 0;
+                    porVendedorValor[e.vendedor] += parseFloat(e.valor);
+                });
+                
+                doc.text("Top Vendedores por Faturamento:", 10, y);
+                y += 8;
+                
+                const topVendedores = Object.entries(porVendedorValor)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+                
+                topVendedores.forEach(([vendedor, valor], index) => {
+                    doc.text(`${index + 1}. ${vendedor}: ${this.formatarMoeda(valor)}`, 15, y);
+                    y += 6;
+                });
+                
+                doc.save(`Relatorio_Resumido_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+                this.notificar("PDF resumido gerado com sucesso!", "sucesso");
+            },
+            
+            // Exportar para CSV
+            exportarParaCSV() {
+                if (this.entregas.length === 0) {
+                    this.notificar("Nenhuma entrega para exportar", "erro");
+                    return;
+                }
+                
+                const headers = ["Cliente", "Vendedor", "Motoboy", "NF", "Endereço", "Data", "Hora", "Valor", "Status", "Avaliação"];
+                const csvData = [headers];
+                
+                this.entregas.forEach(e => {
+                    const row = [
+                        e.cliente,
+                        e.vendedor,
+                        e.motoboy,
+                        e.nf,
+                        e.endereco,
+                        this.formatarData(e.data),
+                        e.hora,
+                        this.formatarMoeda(e.valor),
+                        e.status,
+                        e.avaliacao || ""
+                    ];
+                    csvData.push(row);
+                });
+                
+                const csvContent = csvData.map(row => row.map(field => `"${field}"`).join(",")).join("\n");
+                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                
+                link.setAttribute("href", url);
+                link.setAttribute("download", `entregas_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = "hidden";
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                this.notificar("CSV exportado com sucesso!", "sucesso");
+            },
+            
+            // Fechar dia
+            fecharDia() {
+                if (this.entregas.length === 0) {
+                    this.notificar("Nenhuma entrega registrada para fechar o dia", "erro");
+                    return;
+                }
+                
+                this.mostrarModal(
+                    "Tem certeza que deseja fechar o dia? Todas as entregas atuais serão salvas no histórico e a base será limpa para o próximo dia.",
+                    () => {
+                        const historico = JSON.parse(localStorage.getItem("historico")) || [];
+                        const fechamento = {
+                            data: new Date().toLocaleDateString('pt-BR'),
+                            timestamp: new Date().toISOString(),
+                            totalEntregas: this.entregas.length,
+                            faturamento: this.entregas.reduce((a, e) => a + parseFloat(e.valor), 0),
+                            entregas: [...this.entregas]
+                        };
+                        
+                        historico.push(fechamento);
+                        localStorage.setItem("historico", JSON.stringify(historico));
+                        
+                        this.entregas = [];
+                        this.salvarDados();
+                        this.atualizarUI();
+                        
+                        this.notificar("Dia fechado com sucesso! Histórico salvo.", "sucesso");
+                    }
+                );
+            },
+            
+            // Gerar relatório de produtividade
+            gerarRelatorioProdutividade() {
+                const dadosMotoboys = this.calcularDadosProdutividade();
+                const motoboysArray = Object.values(dadosMotoboys);
+                
+                if (motoboysArray.length === 0) {
+                    this.notificar("Nenhum dado disponível para relatório", "erro");
+                    return;
+                }
+                
+                const doc = new jspdf.jsPDF();
+                
+                // Cabeçalho
+                doc.setFontSize(16);
+                doc.text("📊 Relatório de Produtividade - Motoboys", 10, 14);
+                doc.setFontSize(12);
+                
+                const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+                doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+                
+                // Tabela de ranking
+                const colunas = [
+                    { header: "Posição", dataKey: "posicao" },
+                    { header: "Motoboy", dataKey: "nome" },
+                    { header: "Entregas", dataKey: "entregas" },
+                    { header: "Faturamento", dataKey: "faturamento" },
+                    { header: "Avaliação", dataKey: "avaliacao" },
+                    { header: "Taxa", dataKey: "taxa" }
+                ];
+                
+                const linhas = motoboysArray.map((motoboy, index) => ({
+                    posicao: `${index + 1}º`,
+                    nome: motoboy.nome,
+                    entregas: motoboy.totalEntregas,
+                    faturamento: this.formatarMoeda(motoboy.faturamento),
+                    avaliacao: motoboy.avaliacaoMedia,
+                    taxa: `${motoboy.taxaEntrega}%`
+                }));
+                
+                doc.autoTable({
+                    startY: 35,
+                    columns: colunas,
+                    body: linhas,
+                    headStyles: { fillColor: "#0d47a1" },
+                    styles: { fontSize: 9 }
+                });
+                
+                doc.save(`Relatorio_Produtividade_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+                this.notificar("Relatório de produtividade gerado com sucesso!", "sucesso");
+            },
+            
+            // Gerar relatório de horários
+            gerarRelatorioHorarios() {
+                if (this.horarios.length === 0) {
+                    this.notificar("Nenhum horário registrado para relatório", "erro");
+                    return;
+                }
+                
+                const doc = new jspdf.jsPDF();
+                
+                // Cabeçalho
+                doc.setFontSize(16);
+                doc.text("⏰ Relatório de Horários - Motoboys", 10, 14);
+                doc.setFontSize(12);
+                
+                const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+                doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+                
+                // Agrupar horários por motoboy
+                const horariosPorMotoboy = {};
+                this.horarios.forEach(horario => {
+                    if (!horariosPorMotoboy[horario.motoboy]) {
+                        horariosPorMotoboy[horario.motoboy] = [];
+                    }
+                    horariosPorMotoboy[horario.motoboy].push(horario);
+                });
+                
+                let y = 35;
+                
+                Object.entries(horariosPorMotoboy).forEach(([motoboy, horarios]) => {
+                    if (y > 250) {
+                        doc.addPage();
+                        y = 20;
+                    }
+                    
+                    doc.setFontSize(14);
+                    doc.text(`Motoboy: ${motoboy}`, 10, y);
+                    y += 10;
+                    
+                    // Tabela de horários
+                    const colunas = [
+                        { header: "Data", dataKey: "data" },
+                        { header: "Início", dataKey: "inicio" },
+                        { header: "Término", dataKey: "fim" },
+                        { header: "Duração", dataKey: "duracao" }
+                    ];
+                    
+                    const linhas = horarios.map(horario => ({
+                        data: this.formatarData(horario.data),
+                        inicio: horario.horaInicio,
+                        fim: horario.horaFim || '--:--',
+                        duracao: horario.duracao ? this.formatarHoras(horario.duracao) : '--:--'
+                    }));
+                    
+                    doc.autoTable({
+                        startY: y,
+                        columns: colunas,
+                        body: linhas,
+                        headStyles: { fillColor: "#0d47a1" },
+                        styles: { fontSize: 9 }
+                    });
+                    
+                    y = doc.lastAutoTable.finalY + 10;
+                });
+                
+                doc.save(`Relatorio_Horarios_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+                this.notificar("Relatório de horários gerado com sucesso!", "sucesso");
+            },
+            
+            // =============================================
+            // UTILITÁRIOS
+            // =============================================
+            
+            // Formatar data
+            formatarData(data) {
+                const partes = data.split("-");
+                return `${partes[2]}/${partes[1]}/${partes[0]}`;
+            },
+            
+            // Formatar moeda
+            formatarMoeda(valor) {
+                return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+            },
+            
+            // Formatar horas
+            formatarHoras(horas) {
+                const horasInt = Math.floor(horas);
+                const minutos = Math.round((horas - horasInt) * 60);
+                return `${horasInt}h${minutos.toString().padStart(2, '0')}m`;
+            },
+            
+            // Obter classe de status
+            obterStatusClass(status) {
+                switch(status) {
+                    case "Pendente": return "status-pendente";
+                    case "Em Rota": return "status-em-rota";
+                    case "Entregue": return "status-entregue";
+                    default: return "";
+                }
+            },
+            
+            // Notificação
+            notificar(msg, tipo = "info") {
+                const box = document.getElementById("notificacao");
+                box.textContent = msg;
+                box.style.display = "block";
+                
+                if (tipo === "erro") {
+                    box.style.backgroundColor = "#f44336";
+                } else if (tipo === "sucesso") {
+                    box.style.backgroundColor = "#4caf50";
+                } else {
+                    box.style.backgroundColor = "#0d47a1";
+                }
+                
+                setTimeout(() => {
+                    box.style.display = "none";
+                }, 3000);
+            },
+            
+            // Modal de confirmação
+            mostrarModal(mensagem, callbackConfirmar) {
+                const modal = document.getElementById("modalConfirmacao");
+                const modalMensagem = document.getElementById("modalMensagem");
+                const btnConfirmar = document.getElementById("btnConfirmarAcao");
+                
+                modalMensagem.textContent = mensagem;
+                modal.style.display = "flex";
+                
+                // Remover event listeners anteriores
+                const novoBtnConfirmar = btnConfirmar.cloneNode(true);
+                btnConfirmar.parentNode.replaceChild(novoBtnConfirmar, btnConfirmar);
+                
+                // Adicionar novo event listener
+                document.getElementById("btnConfirmarAcao").addEventListener("click", () => {
+                    callbackConfirmar();
+                    this.fecharModal();
+                });
+            },
+            
+            // Fechar modal
+            fecharModal() {
+                const modal = document.getElementById("modalConfirmacao");
+                modal.style.display = "none";
+            },
+            
+            // Fechar modal de compartilhamento
+            fecharModalCompartilhamento() {
+                const modal = document.getElementById("modalCompartilhamento");
+                modal.style.display = "none";
+            },
+            
+            // Solicitar exclusão
+            solicitarExclusao(id) {
+                const entrega = this.entregas.find(e => e.id === id);
+                if (!entrega) return;
+                
+                this.mostrarModal(
+                    `Tem certeza que deseja excluir a entrega para ${entrega.cliente} (NF: ${entrega.nf})?`,
+                    () => {
+                        this.excluirEntrega(id);
+                    }
+                );
+            }
+        };
+
+        // =============================================
+        // INICIALIZAÇÃO DO SISTEMA
+        // =============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            SistemaEntregas.init();
+        });
+
+        // =============================================
+        // FUNÇÕES GLOBAIS PARA OS BOTÕES
+        // =============================================
+        function atualizarProdutividade() {
+            SistemaEntregas.atualizarProdutividade();
+        }
+        
+        function atualizarProdutividadeVendedores() {
+            SistemaEntregas.atualizarProdutividadeVendedores();
+        }
+        
+        function analisarVendedorIndividual() {
+            SistemaEntregas.analisarVendedorIndividual();
+        }
+        
+        function gerarRelatorioVendedor() {
+            SistemaEntregas.gerarRelatorioVendedor();
+        }
+        
+        function exportarDadosVendedor() {
+            SistemaEntregas.exportarDadosVendedor();
+        }
+        
+        function definirMetaVendedor() {
+            SistemaEntregas.definirMetaVendedor();
+        }
+        
+        function gerarRelatorioComparativo() {
+            SistemaEntregas.gerarRelatorioComparativo();
+        }
+        
+        function exportarRankingVendedores() {
+            SistemaEntregas.exportarRankingVendedores();
+        }
+        
+        function analisarTendenciaVendas() {
+            SistemaEntregas.analisarTendenciaVendas();
+        }
+        
+        function limparFormulario() {
+            SistemaEntregas.limparFormulario();
+        }
+        
+        function duplicarEntrega() {
+            SistemaEntregas.duplicarEntrega();
+        }
+        
+        function filtrarEntregas() {
+            SistemaEntregas.filtrarEntregas();
+        }
+        
+        function gerarPDFCompleto() {
+            SistemaEntregas.gerarPDFCompleto();
+        }
+        
+        function gerarPDFResumido() {
+            SistemaEntregas.gerarPDFResumido();
+        }
+        
+        function exportarParaCSV() {
+            SistemaEntregas.exportarParaCSV();
+        }
+        
+        function fecharDia() {
+            SistemaEntregas.fecharDia();
+        }
+        
+        function gerarRelatorioProdutividade() {
+            SistemaEntregas.gerarRelatorioProdutividade();
+        }
+        
+        function gerarRelatorioHorarios() {
+            SistemaEntregas.gerarRelatorioHorarios();
+        }
+        
+        function fecharModal() {
+            SistemaEntregas.fecharModal();
+        }
+        
+        function fecharModalCompartilhamento() {
+            SistemaEntregas.fecharModalCompartilhamento();
+        }
+    </script>
+</body>
+</html>
